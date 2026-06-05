@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  repository-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify repository scaffold
+        run: |
+          test -f .editorconfig
+          test -f .gitignore
+          test -f .github/PULL_REQUEST_TEMPLATE.md
+          test -d apps
+          test -d packages
+          test -d tests

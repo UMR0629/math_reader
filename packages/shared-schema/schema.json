@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/math-reader/shared-schema.schema.json",
+  "title": "math_reader shared schema",
+  "type": "object",
+  "required": ["schemaVersion", "kind"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^0\\.[0-9]+\\.[0-9]+$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "Document",
+        "Asset",
+        "Block",
+        "Edge",
+        "Citation",
+        "EvidenceBundle",
+        "Query",
+        "Answer"
+      ]
+    }
+  },
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "Bbox": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "type": "number" }
+    },
+    "Anchor": {
+      "oneOf": [
+        { "$ref": "#/$defs/PdfAnchor" },
+        { "$ref": "#/$defs/LatexAnchor" },
+        { "$ref": "#/$defs/LogicalAnchor" }
+      ]
+    },
+    "PdfAnchor": {
+      "type": "object",
+      "required": ["kind", "pageIndex"],
+      "properties": {
+        "kind": { "const": "pdf" },
+        "pageIndex": { "type": "integer", "minimum": 0 },
+        "pageLabel": { "type": "string" },
+        "bbox": { "$ref": "#/$defs/Bbox" }
+      },
+      "additionalProperties": false
+    },
+    "LatexAnchor": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "const": "latex" },
+        "sourcePath": { "type": "string" },
+        "lineStart": { "type": "integer", "minimum": 1 },
+        "lineEnd": { "type": "integer", "minimum": 1 },
+        "label": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LogicalAnchor": {
+      "type": "object",
+      "required": ["kind", "locator"],
+      "properties": {
+        "kind": { "const": "logical" },
+        "locator": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Document": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "source"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Document" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "source": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "type": "string", "enum": ["pdf", "latex"] },
+            "uri": { "type": "string" },
+            "filename": { "type": "string" },
+            "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+          },
+          "additionalProperties": false
+        },
+        "title": { "type": "string" },
+        "authors": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "AssetType": {
+      "type": "string",
+      "enum": ["image", "page_render", "cropped_region", "svg"]
+    },
+    "Asset": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "documentId", "type", "uri", "mimeType", "sha256"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Asset" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "documentId": { "$ref": "#/$defs/Uuid" },
+        "type": { "$ref": "#/$defs/AssetType" },
+        "uri": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "byteSize": { "type": "integer", "minimum": 0 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "anchor": { "$ref": "#/$defs/Anchor" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "BlockType": {
+      "type": "string",
+      "enum": [
+        "document_title",
+        "section_heading",
+        "paragraph",
+        "definition",
+        "theorem",
+        "lemma",
+        "proposition",
+        "corollary",
+        "proof",
+        "example",
+        "remark",
+        "equation",
+        "figure",
+        "table",
+        "bibliography_entry"
+      ]
+    },
+    "BlockNumbering": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "number": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "BlockContent": {
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "latex": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Block": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "documentId", "type", "anchors", "content"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Block" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "documentId": { "$ref": "#/$defs/Uuid" },
+        "type": { "$ref": "#/$defs/BlockType" },
+        "path": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "title": { "type": "string" },
+        "numbering": { "$ref": "#/$defs/BlockNumbering" },
+        "anchors": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Anchor" }
+        },
+        "content": { "$ref": "#/$defs/BlockContent" },
+        "symbols": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "assetIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Uuid" }
+        },
+        "outgoingCitations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Citation" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Citation": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "sourceBlockId", "type", "anchor"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Citation" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "sourceBlockId": { "$ref": "#/$defs/Uuid" },
+        "type": { "type": "string", "enum": ["intra_document", "bibliography", "person"] },
+        "rawText": { "type": "string" },
+        "anchor": { "$ref": "#/$defs/Anchor" },
+        "target": {
+          "type": "object",
+          "properties": {
+            "documentId": { "$ref": "#/$defs/Uuid" },
+            "blockId": { "$ref": "#/$defs/Uuid" },
+            "locator": { "type": "string" },
+            "bibKey": { "type": "string" },
+            "personName": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "EdgeType": {
+      "type": "string",
+      "enum": [
+        "refers_to",
+        "depends_on",
+        "proves",
+        "defines",
+        "uses_symbol",
+        "cites"
+      ]
+    },
+    "Edge": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "documentId", "type", "fromBlockId", "toBlockId", "evidenceAnchors"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Edge" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "documentId": { "$ref": "#/$defs/Uuid" },
+        "type": { "$ref": "#/$defs/EdgeType" },
+        "fromBlockId": { "$ref": "#/$defs/Uuid" },
+        "toBlockId": { "$ref": "#/$defs/Uuid" },
+        "evidenceAnchors": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Anchor" }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "EvidenceItem": {
+      "type": "object",
+      "required": ["blockId", "score", "source", "anchors"],
+      "properties": {
+        "blockId": { "$ref": "#/$defs/Uuid" },
+        "score": { "type": "number" },
+        "source": { "type": "string", "enum": ["semantic", "symbol", "structure"] },
+        "anchors": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Anchor" }
+        },
+        "snippet": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "EvidenceBundle": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "documentId", "queryId", "items"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "EvidenceBundle" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "documentId": { "$ref": "#/$defs/Uuid" },
+        "queryId": { "$ref": "#/$defs/Uuid" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/EvidenceItem" }
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Edge" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Query": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "documentId", "text"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Query" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "documentId": { "$ref": "#/$defs/Uuid" },
+        "text": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ask", "explain_selected", "summarize"] },
+        "selected": {
+          "type": "object",
+          "properties": {
+            "blockIds": { "type": "array", "items": { "$ref": "#/$defs/Uuid" } },
+            "anchor": { "$ref": "#/$defs/Anchor" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "AnswerCitation": {
+      "type": "object",
+      "required": ["blockId", "anchor"],
+      "properties": {
+        "blockId": { "$ref": "#/$defs/Uuid" },
+        "anchor": { "$ref": "#/$defs/Anchor" },
+        "quote": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "Answer": {
+      "type": "object",
+      "required": ["schemaVersion", "kind", "id", "documentId", "queryId", "text", "citations"],
+      "properties": {
+        "schemaVersion": { "type": "string" },
+        "kind": { "const": "Answer" },
+        "id": { "$ref": "#/$defs/Uuid" },
+        "documentId": { "$ref": "#/$defs/Uuid" },
+        "queryId": { "$ref": "#/$defs/Uuid" },
+        "text": { "type": "string" },
+        "citations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AnswerCitation" }
+        },
+        "usedEvidenceBundleId": { "$ref": "#/$defs/Uuid" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
